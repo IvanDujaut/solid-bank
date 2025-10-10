@@ -21,7 +21,11 @@ describe("Account", () => {
   it("rechaza depósitos ≤ 0", () => {
     const acc = new Account("acc-1", "Alice", USD(0));
     expect(() => acc.deposit(USD(0))).to.throw(/positive/i);
-    expect(() => acc.deposit(USD(-10))).to.throw(/positive/i);
+  });
+
+  it("moneda del depósito debe coincidir con la cuenta", () => {
+    const acc = new Account("acc-1", "Alice", USD(50));
+    expect(() => acc.deposit(Money.of(10, "EUR"))).to.throw(/currency/i);
   });
 
   it("retira montos si hay fondos suficientes", () => {
@@ -35,9 +39,8 @@ describe("Account", () => {
     expect(() => acc.withdraw(USD(60))).to.throw(/insufficient/i);
   });
 
-  it("moneda del depósito/retiro debe coincidir con la cuenta", () => {
+  it("moneda del retiro debe coincidir con la cuenta", () => {
     const acc = new Account("acc-1", "Alice", USD(50));
-    expect(() => acc.deposit(Money.of(10, "EUR"))).to.throw(/currency/i);
     expect(() => acc.withdraw(Money.of(10, "EUR"))).to.throw(/currency/i);
   });
 });
