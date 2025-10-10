@@ -1,0 +1,12 @@
+{
+    "extension": [
+        "ts"
+    ],
+    "spec": "src/test/**/*.spec.ts",
+    "require": [
+        "ts-node/register"
+    ],
+    "timeout": 5000,
+    "recursive": true,
+    "reporter": "spec"
+}
