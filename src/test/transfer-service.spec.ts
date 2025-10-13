@@ -3,6 +3,7 @@ import { Money } from "../domain/money";
 import { Account } from "../domain/account";
 import { TransferService, InMemoryEventBus } from "../domain/transfer-service";
 import { TransferRecorded } from "../domain/events";
+import { FixedClock } from "./fixed-clock";
 
 describe("TransferService", () => {
   const USD = (n: number) => Money.of(n, "USD");
@@ -44,5 +45,25 @@ describe("TransferService", () => {
     const svc = new TransferService(bus);
 
     expect(() => svc.transfer(a, b, USD(10))).to.throw(/currency/i);
+  });
+
+  it("usa el Clock inyectado para setear el timestamp del evento", () => {
+    const fixedNow = 1710000000000;
+    const clock = new FixedClock(fixedNow);
+    const bus = new InMemoryEventBus<TransferRecorded>();
+
+    const svc = new TransferService(bus, clock);
+
+    const a = new Account("A", "Alice", USD(100));
+    const b = new Account("B", "Bob", USD(0));
+
+    svc.transfer(a, b, USD(10));
+
+    expect(bus.events).to.have.length(1);
+    const ev = bus.events[0] as TransferRecorded;
+    expect(ev.timestamp).to.equal(fixedNow);
+    expect(ev.fromId).to.equal("A");
+    expect(ev.toId).to.equal("B");
+    expect(ev.amount.equals(USD(10))).to.equal(true);
   });
 });

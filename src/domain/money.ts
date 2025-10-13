@@ -41,8 +41,7 @@ export class Money {
     if (factor < 0) throw new Error("Factor must be non-negative");
 
     const major = this.amount * factor;
-    const normalized = Money.roundHalfUp(major, this._scale);
-    const minor = Money.toMinorUnits(normalized, this._scale);
+    const minor = Money.toMinorUnits(major, this._scale);
     return new Money(minor, this.currency, this._scale);
   }
 
