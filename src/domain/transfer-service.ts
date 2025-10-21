@@ -1,8 +1,9 @@
 import { Account } from "./account";
 import { Clock, SystemClock } from "./clock";
 import { Money } from "./money";
-import { TransferRecorded } from "./events";
+import { OutboxStore } from "../infraestructure/outbox-store";
 import { Store } from "./store";
+import { TransferRecorded } from "./events";
 
 export interface EventBus<T> {
   publish(event: T): void;
@@ -17,9 +18,10 @@ export class InMemoryEventBus<T> implements EventBus<T> {
 
 export class TransferService {
   constructor(
-    private readonly bus: EventBus<TransferRecorded>,
+    private readonly bus?: EventBus<TransferRecorded>,
     private readonly clock: Clock = new SystemClock(),
-    private readonly store?: Store
+    private readonly store?: Store,
+    private readonly outbox?: OutboxStore<TransferRecorded>
   ) {}
 
   transfer(from: Account, to: Account, amount: Money, transferId?: string): void {
@@ -32,12 +34,16 @@ export class TransferService {
     to.deposit(amount);
 
     const event = { fromId: from.id, toId: to.id, amount, timestamp: this.clock.now() };
-    this.store && transferId && this.store.markAsProcessed(transferId)
 
-    try {
-      this.bus.publish(event);
-    } catch (error) {
-      console.error("Failed to publish event", error);
+    if (this.outbox) this.outbox.add(event);
+    else if (this.bus) {
+      // fallback legacy para no romper tests viejos (si no pasas outbox)
+      try {
+        this.bus.publish(event);
+      } catch {
+        /* best-effort */
+      }
     }
+    this.store && transferId && this.store.markAsProcessed(transferId);
   }
 }
