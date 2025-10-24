@@ -5,4 +5,4 @@ export interface TransferRecorded {
   toId: string;
   amount: Money;
   timestamp: number;
-}
+};
