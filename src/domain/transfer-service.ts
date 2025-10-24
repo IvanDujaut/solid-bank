@@ -5,8 +5,8 @@ import { OutboxStore } from "../infraestructure/outbox-store";
 import { Store } from "./store";
 import { TransferRecorded } from "./events";
 
-export interface EventBus<T> {
-  publish(event: T): void;
+export interface EventBus<E> {
+  publish(event: E): void;
 }
 
 export class InMemoryEventBus<T> implements EventBus<T> {
@@ -33,7 +33,12 @@ export class TransferService {
     from.withdraw(amount);
     to.deposit(amount);
 
-    const event = { fromId: from.id, toId: to.id, amount, timestamp: this.clock.now() };
+    const event = {
+      fromId: from.id,
+      toId: to.id,
+      amount,
+      timestamp: this.clock.now(),
+    };
 
     if (this.outbox) this.outbox.add(event);
     else if (this.bus) {
